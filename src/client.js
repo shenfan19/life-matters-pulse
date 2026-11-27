@@ -7,6 +7,17 @@ export const CLIENT = `(function () {
   var site = script.dataset.site;
   var base = new URL(script.src).origin;
   var RANKS = 'lm_pulse_ranks';
+  var OFF = 'lm_pulse_off';
+
+  // Opening a page with ?pulse=off stops this browser from being counted on this site; ?pulse=on counts it again.
+  try {
+    var flag = new URLSearchParams(location.search).get('pulse');
+    if (flag === 'off') localStorage.setItem(OFF, '1');
+    if (flag === 'on') localStorage.removeItem(OFF);
+  } catch (e) {}
+  function counted() {
+    try { return localStorage.getItem(OFF) !== '1'; } catch (e) { return true; }
+  }
 
   function readRanks() {
     try { return JSON.parse(localStorage.getItem(RANKS) || '{}'); } catch (e) { return {}; }
@@ -16,6 +27,7 @@ export const CLIENT = `(function () {
   }
 
   function call(method, path, body) {
+    if (body && !counted()) return Promise.resolve(null);
     var opts = { method: method };
     if (body) { body.site = site; opts.headers = { 'content-type': 'text/plain' }; opts.body = JSON.stringify(body); opts.keepalive = true; }
     if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(5000);

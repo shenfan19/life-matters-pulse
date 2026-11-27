@@ -28,6 +28,8 @@ const ev = await LMPulse.event('era:canton_1924');  // { rank, total, first }
 const c = await LMPulse.count('era:canton_1924');   // { total }
 ```
 
+To stop counting your own visits on a site, open any page of that site once with `?pulse=off` added to the address, for example `https://careforyou.dev/?pulse=off`. The browser remembers it for that site; `?pulse=on` turns counting back on. It is stored per site and per browser.
+
 Every call resolves to `null` when the service cannot be reached, so a page should treat the numbers as optional. Add `data-auto="false"` to the script tag to skip the automatic visit.
 
 ## Endpoints
