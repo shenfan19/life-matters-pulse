@@ -5,7 +5,7 @@
   "compatibility_date": "2025-11-01",
   "routes": [{ "pattern": "pulse.lifematters.dev", "custom_domain": true }],
   "d1_databases": [
-    { "binding": "DB", "database_name": "life-matters-pulse", "database_id": "REPLACE_AFTER_d1_create" }
+    { "binding": "DB", "database_name": "life-matters-pulse", "database_id": "6b048f5f-3699-4e3f-8f5e-d24b004dafc2" }
   ]
   // Secrets, set with `npx wrangler secret put <NAME>`:
   //   HASH_SALT    random string mixed into every visitor hash
