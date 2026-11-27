@@ -2,7 +2,6 @@ import SITES from './sites.json';
 import { CLIENT } from './client.js';
 
 const BOT_UA = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|curl|wget|python-requests|httpclient/i;
-const VID = /^[A-Za-z0-9-]{8,64}$/;
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -45,26 +44,26 @@ function cleanPage(page) {
   return p;
 }
 
-async function hashVisitor(env, vid) {
-  const data = new TextEncoder().encode(`${env.HASH_SALT || ''}:${vid}`);
+// A visitor is recognised only within one day: a hash of the address and browser with a salt that
+// changes every day. The address is never stored, and the same person gets a new hash the next day.
+async function dayHash(env, request, site, day) {
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  const ua = request.headers.get('user-agent') || '';
+  const data = new TextEncoder().encode(`${env.HASH_SALT || ''}|${day}|${site}|${ip}|${ua}`);
   const digest = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
-// Records the first time a visitor reaches a key. Returns the visitor's rank and the current total.
-async function first(env, site, key, vhash, day) {
-  const seen = await env.DB.prepare('SELECT rank FROM firsts WHERE site = ? AND key = ? AND vhash = ?')
-    .bind(site, key, vhash).first();
-  if (seen) {
-    const t = await env.DB.prepare('SELECT total FROM totals WHERE site = ? AND key = ?').bind(site, key).first();
-    return { rank: seen.rank, total: t ? t.total : seen.rank, first: false };
-  }
+async function bump(env, site, key) {
   const row = await env.DB.prepare(
     'INSERT INTO totals (site, key, total) VALUES (?, ?, 1) ON CONFLICT (site, key) DO UPDATE SET total = total + 1 RETURNING total'
   ).bind(site, key).first();
-  await env.DB.prepare('INSERT OR IGNORE INTO firsts (site, key, vhash, rank, day) VALUES (?, ?, ?, ?, ?)')
-    .bind(site, key, vhash, row.total, day).run();
-  return { rank: row.total, total: row.total, first: true };
+  return row.total;
+}
+
+async function total(env, site, key) {
+  const t = await env.DB.prepare('SELECT total FROM totals WHERE site = ? AND key = ?').bind(site, key).first();
+  return t ? t.total : 0;
 }
 
 async function readBody(request) {
@@ -79,36 +78,40 @@ async function handlePost(request, env, kind) {
   const origin = request.headers.get('origin') || '';
   const body = await readBody(request);
   if (!body || !originAllowed(body.site, origin)) return json({ ok: false }, origin, 403);
-  if (!VID.test(String(body.vid || ''))) return json({ ok: false }, origin, 400);
   if (BOT_UA.test(request.headers.get('user-agent') || '')) return json({ ok: false, bot: true }, origin);
 
   const site = body.site;
   const day = today();
-  const vhash = await hashVisitor(env, body.vid);
+  const vhash = await dayHash(env, request, site, day);
 
   if (kind === 'hit') {
     const page = cleanPage(body.page);
-    await env.DB.batch([
+    const [siteNew, pageNew] = await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO daily (site, day, vhash) VALUES (?, ?, ?)').bind(site, day, vhash),
       env.DB.prepare('INSERT OR IGNORE INTO daily_page (site, page, day, vhash) VALUES (?, ?, ?, ?)').bind(site, page, day, vhash),
     ]);
-    const visit = await first(env, site, 'visit', vhash, day);
-    const pg = await first(env, site, `page:${page}`, vhash, day);
-    return json({ ok: true, visitors: visit.total, rank: visit.rank, page, page_visitors: pg.total, page_rank: pg.rank }, origin);
+    const visits = siteNew.meta.changes ? await bump(env, site, 'visit') : await total(env, site, 'visit');
+    if (pageNew.meta.changes) await bump(env, site, `page:${page}`);
+    const today_ = await env.DB.prepare('SELECT COUNT(*) AS n FROM daily WHERE site = ? AND day = ?').bind(site, day).first();
+    return json({ ok: true, today: today_.n, visits }, origin);
   }
 
   const key = String(body.key || '');
   if (!eventAllowed(site, key)) return json({ ok: false }, origin, 400);
-  const ev = await first(env, site, key, vhash, day);
-  return json({ ok: true, key, total: ev.total, rank: ev.rank, first: ev.first }, origin);
+  const res = await env.DB.prepare('INSERT OR IGNORE INTO daily_event (site, key, day, vhash) VALUES (?, ?, ?, ?)')
+    .bind(site, key, day, vhash).run();
+  if (res.meta.changes) {
+    const n = await bump(env, site, key);
+    return json({ ok: true, key, rank: n, total: n, first: true }, origin);
+  }
+  return json({ ok: true, key, total: await total(env, site, key), first: false }, origin);
 }
 
 async function handleCount(url, env, origin) {
   const site = url.searchParams.get('site') || '';
   const key = url.searchParams.get('key') || '';
   if (!SITES[site]) return json({ ok: false }, origin, 400);
-  const t = await env.DB.prepare('SELECT total FROM totals WHERE site = ? AND key = ?').bind(site, key).first();
-  return json({ ok: true, site, key, total: t ? t.total : 0 }, origin);
+  return json({ ok: true, site, key, total: await total(env, site, key) }, origin);
 }
 
 function esc(s) {
@@ -133,10 +136,10 @@ async function handleAdmin(url, env) {
   let html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<title>Pulse</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;margin:0 0 28px}'
     + 'td,th{border:1px solid #ddd;padding:4px 10px;text-align:right}th:first-child,td:first-child{text-align:left}</style>';
-  html += '<h2>Distinct visitors per day, UTC</h2><table><tr><th>Day</th>' + sites.map((s) => `<th>${esc(s)}</th>`).join('') + '</tr>';
+  html += '<h2>Distinct visitors per day, UTC</h2><p>All time is the sum of daily visitors, so a person who comes back on another day counts again.</p><table><tr><th>Day</th>' + sites.map((s) => `<th>${esc(s)}</th>`).join('') + '</tr>';
   html += '<tr><td><b>All time</b></td>' + sites.map((s) => `<td><b>${allTime(s)}</b></td>`).join('') + '</tr>';
   for (const d of days) html += `<tr><td>${esc(d)}</td>` + sites.map((s) => `<td>${cell(s, d)}</td>`).join('') + '</tr>';
-  html += '</table><h2>Pages and events, distinct visitors all time</h2><table><tr><th>Site</th><th>Key</th><th>Visitors</th></tr>';
+  html += '</table><h2>Pages and events, summed daily visitors</h2><table><tr><th>Site</th><th>Key</th><th>Count</th></tr>';
   for (const r of totals) if (r.key !== 'visit') html += `<tr><td>${esc(r.site)}</td><td>${esc(r.key)}</td><td>${r.total}</td></tr>`;
   html += '</table>';
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });

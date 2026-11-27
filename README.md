@@ -2,15 +2,17 @@
 
 Anonymous counts for a few small browser games and sites, such as "you are the 37th traveller to reach this era" or "12 people have visited today". It also gives the sites plain visitor numbers.
 
-It runs as a Cloudflare Worker with a D1 database. There are no accounts and no cookies, and no personal data is stored.
+It runs as a Cloudflare Worker with a D1 database. There are no accounts, no cookies and no identifiers, and no personal data is stored.
 
 ## What is stored
 
-- A random id that the browser keeps in `localStorage`. The server stores only a salted hash of it, never the id itself.
-- For each site and day, which hashed ids visited, so a visitor who comes back on the same day is counted once.
-- For each site, page or event key, how many distinct hashed ids have reached it, and the rank each one was given the first time.
+- Nothing that identifies a visitor is kept in the browser or sent by it. Pages send only the site, the page path or an event key.
+- The server recognises a visitor within one day by a hash of the address and browser, mixed with a secret salt and the date. The address itself is not stored, and the hash changes the next day.
+- For each site and day, which daily hashes visited, so a visitor who comes back on the same day is counted once.
+- Running totals for each site, page and event key. Site and page totals add up daily visitors, so a person who returns on another day counts again.
+- For an event, the browser keeps the rank it was given, such as "the 37th", so the page can show it again without asking the server.
 
-IP addresses are not stored. Requests from known crawlers are not counted. Each site accepts only its own origins and a fixed list of event keys, set in `src/sites.json`.
+Requests from known crawlers are not counted. Each site accepts only its own origins and a fixed list of event keys, set in `src/sites.json`.
 
 ## Using it on a page
 
@@ -21,8 +23,8 @@ IP addresses are not stored. Requests from known crawlers are not counted. Each 
 The script records one visit to the current page and exposes `window.LMPulse`:
 
 ```js
-const visit = await LMPulse.ready;            // { visitors, rank, page, page_visitors, page_rank }
-const ev = await LMPulse.event('era:canton_1924');  // { total, rank, first }
+const visit = await LMPulse.ready;                  // { today, visits }
+const ev = await LMPulse.event('era:canton_1924');  // { rank, total, first }
 const c = await LMPulse.count('era:canton_1924');   // { total }
 ```
 
