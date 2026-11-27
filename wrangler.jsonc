@@ -1,0 +1,13 @@
+{
+  // Cloudflare Worker for anonymous counts shared by several browser games and sites.
+  "name": "life-matters-pulse",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "routes": [{ "pattern": "pulse.lifematters.dev", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "life-matters-pulse", "database_id": "REPLACE_AFTER_d1_create" }
+  ]
+  // Secrets, set with `npx wrangler secret put <NAME>`:
+  //   HASH_SALT    random string mixed into every visitor hash
+  //   ADMIN_TOKEN  token for the /admin summary page
+}
