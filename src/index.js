@@ -140,7 +140,8 @@ async function handleAdmin(url, env) {
   html += '<tr><td><b>All time</b></td>' + sites.map((s) => `<td><b>${allTime(s)}</b></td>`).join('') + '</tr>';
   for (const d of days) html += `<tr><td>${esc(d)}</td>` + sites.map((s) => `<td>${cell(s, d)}</td>`).join('') + '</tr>';
   html += '</table><h2>Pages and events, summed daily visitors</h2><table><tr><th>Site</th><th>Key</th><th>Count</th></tr>';
-  for (const r of totals) if (r.key !== 'visit') html += `<tr><td>${esc(r.site)}</td><td>${esc(r.key)}</td><td>${r.total}</td></tr>`;
+  // the site visit and its front page repeat the all-time row above, so only other pages and events are listed
+  for (const r of totals) if (r.key !== 'visit' && r.key !== 'page:/') html += `<tr><td>${esc(r.site)}</td><td>${esc(r.key)}</td><td>${r.total}</td></tr>`;
   html += '</table>';
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
