@@ -1,4 +1,4 @@
-// The /admin page: a line chart of distinct visitors by day, week or month, and a table of the same numbers.
+// The /admin page: a line chart of distinct visitors by day, week, month or year, and a table of the same numbers.
 // The server embeds the daily counts as JSON; the chart is drawn in the browser with plain SVG.
 
 import SITES from './sites.json';
@@ -26,6 +26,7 @@ function page() {
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   // Weeks start on Monday, UTC, and are named by that Monday.
   function periodOf(day, gran) {
+    if (gran === 'year') return day.slice(0, 4);
     if (gran === 'month') return day.slice(0, 7);
     if (gran === 'week') {
       const t = parse(day);
@@ -182,7 +183,7 @@ function page() {
     const { periods, values } = agg;
     const cols = [...D.sites, ALL];
     const total = (s) => (s === ALL ? D.sites.reduce((a, k) => a + (D.totals[k] || 0), 0) : D.totals[s] || 0);
-    let html = '<tr><th>' + (state.gran === 'week' ? 'Week of' : state.gran === 'month' ? 'Month' : 'Day') + '</th>'
+    let html = '<tr><th>' + (state.gran === 'week' ? 'Week of' : state.gran === 'month' ? 'Month' : state.gran === 'year' ? 'Year' : 'Day') + '</th>'
       + cols.map((s) => '<th>' + label(s) + '</th>').join('') + '</tr>';
     html += '<tr><td><b>All time</b></td>' + cols.map((s) => '<td><b>' + total(s) + '</b></td>').join('') + '</tr>';
     for (const p of periods.slice(-D.tableRows).reverse()) {
@@ -270,9 +271,9 @@ export async function handleAdmin(url, env) {
   const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + `<title>Pulse</title><style>${STYLE}</style>`
     + '<h2>Distinct visitors, UTC</h2>'
-    + '<p>A week or month is the sum of its daily visitors, and so is all time, so a person who comes back on another day counts again. Weeks start on Monday, and the latest week or month is still running.</p>'
+    + '<p>A week, month or year is the sum of its daily visitors, and so is all time, so a person who comes back on another day counts again. Weeks start on Monday, and the latest week, month or year is still running.</p>'
     + '<div class="controls"><div id="gran" role="group" aria-label="Period">'
-    + '<button data-gran="day" aria-pressed="true">Day</button><button data-gran="week" aria-pressed="false">Week</button><button data-gran="month" aria-pressed="false">Month</button>'
+    + '<button data-gran="day" aria-pressed="true">Day</button><button data-gran="week" aria-pressed="false">Week</button><button data-gran="month" aria-pressed="false">Month</button><button data-gran="year" aria-pressed="false">Year</button>'
     + '</div><div id="legend"></div></div>'
     + '<div id="chart"><div id="tip" hidden></div></div>'
     + `<div class="tablewrap"><table id="table"></table></div>`

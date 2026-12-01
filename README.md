@@ -29,7 +29,7 @@ To stop counting your own visits on a site, open any page of that site once with
 | --- | --- |
 | `GET /pulse.js` | The browser script |
 | `POST /v1/hit` | Record a visit to a site |
-| `GET /admin?token=` | Summary page, needs the admin token: a line chart and a table of distinct visitors by day, week or month, per site and all sites together |
+| `GET /admin?token=` | Summary page, needs the admin token: a line chart and a table of distinct visitors by day, week, month or year, per site and all sites together |
 
 ## Running it
 
