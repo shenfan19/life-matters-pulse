@@ -1,5 +1,6 @@
 import SITES from './sites.json';
 import { CLIENT } from './client.js';
+import { handleAdmin } from './admin.js';
 
 const BOT_UA = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|curl|wget|python-requests|httpclient/i;
 
@@ -66,35 +67,6 @@ async function handleHit(request, env) {
     ).bind(site).run();
   }
   return json({ ok: true }, origin);
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
-
-async function handleAdmin(url, env) {
-  if (!env.ADMIN_TOKEN || url.searchParams.get('token') !== env.ADMIN_TOKEN) {
-    return new Response('Not found', { status: 404 });
-  }
-  const since = new Date(Date.now() - 13 * 86400000).toISOString().slice(0, 10);
-  const daily = (await env.DB.prepare(
-    'SELECT site, day, COUNT(*) AS n FROM daily WHERE day >= ? GROUP BY site, day ORDER BY day DESC, site'
-  ).bind(since).all()).results;
-  const totals = (await env.DB.prepare("SELECT site, total FROM totals WHERE key = 'visit'").all()).results;
-
-  const sites = Object.keys(SITES);
-  const days = [...new Set(daily.map((r) => r.day))];
-  const cell = (site, day) => (daily.find((r) => r.site === site && r.day === day) || { n: 0 }).n;
-  const allTime = (site) => (totals.find((r) => r.site === site) || { total: 0 }).total;
-
-  let html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<title>Pulse</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;margin:0 0 28px}'
-    + 'td,th{border:1px solid #ddd;padding:4px 10px;text-align:right}th:first-child,td:first-child{text-align:left}</style>';
-  html += '<h2>Distinct visitors per day, UTC</h2><p>All time is the sum of daily visitors, so a person who comes back on another day counts again.</p><table><tr><th>Day</th>' + sites.map((s) => `<th>${esc(s)}</th>`).join('') + '</tr>';
-  html += '<tr><td><b>All time</b></td>' + sites.map((s) => `<td><b>${allTime(s)}</b></td>`).join('') + '</tr>';
-  for (const d of days) html += `<tr><td>${esc(d)}</td>` + sites.map((s) => `<td>${cell(s, d)}</td>`).join('') + '</tr>';
-  html += '</table>';
-  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 export default {
