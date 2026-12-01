@@ -213,6 +213,21 @@ function page() {
     });
     legend.appendChild(lab);
   }
+  // Select all or none of the lines in one click.
+  const picks = document.createElement('span');
+  picks.className = 'picks';
+  for (const [text, on] of [['Select all', true], ['Select none', false]]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      state.shown = new Set(on ? series : []);
+      legend.querySelectorAll('input').forEach((box) => { box.checked = on; });
+      render();
+    });
+    picks.appendChild(b);
+  }
+  legend.appendChild(picks);
   document.querySelectorAll('#gran button').forEach((b) => {
     b.addEventListener('click', () => {
       state.gran = b.dataset.gran;
@@ -240,7 +255,7 @@ h2{font-size:18px;margin:0 0 6px}p{color:var(--text-2);margin:0 0 14px}
 .controls{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:0 0 10px}
 #gran{display:flex}#gran button{font:inherit;padding:4px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--text);cursor:pointer}
 #gran button+button{border-left:none}#gran button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
-#legend{display:flex;flex-wrap:wrap;gap:4px 14px}#legend label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#legend{display:flex;flex-wrap:wrap;gap:4px 14px}.picks{display:flex;gap:6px}.picks button{font:inherit;font-size:12px;padding:1px 8px;border:1px solid var(--rule);border-radius:3px;background:var(--bg);color:var(--text-2);cursor:pointer}.picks button:hover{color:var(--text)}#legend label{display:flex;align-items:center;gap:5px;cursor:pointer}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px}
 #chart{position:relative;margin:0 0 24px}
 .grid{stroke:var(--grid)}.base{stroke:var(--rule)}.axis{fill:var(--text-2);font-size:11px}.endlabel{fill:var(--text);font-size:12px}
