@@ -139,7 +139,7 @@ async function handleAdmin(url, env) {
   html += '<h2>Distinct visitors per day, UTC</h2><p>All time is the sum of daily visitors, so a person who comes back on another day counts again.</p><table><tr><th>Day</th>' + sites.map((s) => `<th>${esc(s)}</th>`).join('') + '</tr>';
   html += '<tr><td><b>All time</b></td>' + sites.map((s) => `<td><b>${allTime(s)}</b></td>`).join('') + '</tr>';
   for (const d of days) html += `<tr><td>${esc(d)}</td>` + sites.map((s) => `<td>${cell(s, d)}</td>`).join('') + '</tr>';
-  html += '</table><h2>Pages and events, summed daily visitors</h2><table><tr><th>Site</th><th>Key</th><th>Count</th></tr>';
+  html += '</table><h2>Pages and events, summed daily visitors</h2><p>Each row is a page other than the front page, or an event a game sends: act:arrive from Care when someone arrives, era: and an era id from Past when someone opens that era. A visitor counts once a day for each row.</p><table><tr><th>Site</th><th>Key</th><th>Count</th></tr>';
   // the site visit and its front page repeat the all-time row above, so only other pages and events are listed
   for (const r of totals) if (r.key !== 'visit' && r.key !== 'page:/') html += `<tr><td>${esc(r.site)}</td><td>${esc(r.key)}</td><td>${r.total}</td></tr>`;
   html += '</table>';
