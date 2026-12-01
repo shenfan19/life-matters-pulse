@@ -5,10 +5,6 @@ import SITES from './sites.json';
 
 const TABLE_ROWS = 14;
 
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
-
 // Runs in the browser. Kept as a normal function so it can be checked like the rest of the code,
 // then serialised into the page with toString.
 function page() {
@@ -19,7 +15,7 @@ function page() {
   // Colour follows the site, in sites.json order, so hiding a line never repaints the others.
   const colorVar = (s) => (s === ALL ? 'var(--ink-all)' : `var(--series-${D.sites.indexOf(s) + 1})`);
 
-  const state = { gran: 'day', shown: new Set([ALL]) };
+  const state = { gran: 'day', shown: new Set([ALL]), page: 0 };
 
   const DAY = 86400000;
   const parse = (d) => Date.parse(d + 'T00:00:00Z');
@@ -178,18 +174,35 @@ function page() {
     hit.addEventListener('pointerleave', hide);
   }
 
-  // Same periods as the chart, newest first; the all-sites column comes last.
+  // Same periods as the chart, newest first and split into pages; the all-sites column comes last
+  // and the all-time row stays at the bottom of every page.
   function drawTable(agg) {
     const { periods, values } = agg;
     const cols = [...D.sites, ALL];
     const total = (s) => (s === ALL ? D.sites.reduce((a, k) => a + (D.totals[k] || 0), 0) : D.totals[s] || 0);
-    let html = '<tr><th>' + (state.gran === 'week' ? 'Week of' : state.gran === 'month' ? 'Month' : state.gran === 'year' ? 'Year' : 'Day') + '</th>'
-      + cols.map((s) => '<th>' + label(s) + '</th>').join('') + '</tr>';
-    html += '<tr><td><b>All time</b></td>' + cols.map((s) => '<td><b>' + total(s) + '</b></td>').join('') + '</tr>';
-    for (const p of periods.slice(-D.tableRows).reverse()) {
+    const pages = Math.max(1, Math.ceil(periods.length / D.tableRows));
+    state.page = Math.min(Math.max(state.page, 0), pages - 1);
+    const newest = periods.length - state.page * D.tableRows;
+    const rows = periods.slice(Math.max(0, newest - D.tableRows), newest).reverse();
+    let html = '<thead><tr><th>' + (state.gran === 'week' ? 'Week of' : state.gran === 'month' ? 'Month' : state.gran === 'year' ? 'Year' : 'Day') + '</th>'
+      + cols.map((s) => '<th>' + label(s) + '</th>').join('') + '</tr></thead><tbody>';
+    for (const p of rows) {
       html += '<tr><td>' + p + '</td>' + cols.map((s) => '<td>' + values[p][s] + '</td>').join('') + '</tr>';
     }
+    html += '</tbody><tfoot><tr><td><b>All time</b></td>' + cols.map((s) => '<td><b>' + total(s) + '</b></td>').join('') + '</tr></tfoot>';
     document.getElementById('table').innerHTML = html;
+
+    const pager = document.getElementById('pager');
+    pager.hidden = pages === 1;
+    pager.querySelector('.where').textContent = 'Page ' + (state.page + 1) + ' of ' + pages;
+    pager.querySelectorAll('button').forEach((btn) => {
+      const target = { newest: 0, newer: state.page - 1, older: state.page + 1, oldest: pages - 1 }[btn.dataset.go];
+      btn.disabled = target < 0 || target > pages - 1 || target === state.page;
+      btn.onclick = () => {
+        state.page = target;
+        drawTable(agg);
+      };
+    });
   }
 
   function render() {
@@ -231,6 +244,7 @@ function page() {
   document.querySelectorAll('#gran button').forEach((b) => {
     b.addEventListener('click', () => {
       state.gran = b.dataset.gran;
+      state.page = 0;
       document.querySelectorAll('#gran button').forEach((o) => o.setAttribute('aria-pressed', o === b ? 'true' : 'false'));
       render();
     });
@@ -263,7 +277,7 @@ h2{font-size:18px;margin:0 0 6px}p{color:var(--text-2);margin:0 0 14px}
 #tip{position:absolute;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font-size:12px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .tiphead{color:var(--text-2);margin:0 0 4px}.tiprow{display:flex;align-items:center;gap:6px}.tiprow b{margin-left:auto;padding-left:12px}
 .empty{padding:40px 0;text-align:center}
-.tablewrap{overflow-x:auto}table{border-collapse:collapse}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse}tfoot td{border-top:2px solid var(--text-2)}#pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0}#pager[hidden]{display:none}#pager button{font:inherit;font-size:12px;padding:2px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--bg);color:var(--text);cursor:pointer}#pager button:disabled{color:var(--text-2);opacity:.5;cursor:default}.where{color:var(--text-2);font-size:12px;padding:0 6px}
 td,th{border:1px solid var(--rule);padding:4px 10px;white-space:nowrap;text-align:right}th:first-child,td:first-child{text-align:left}
 th:last-child,td:last-child{border-left:2px solid var(--text-2)}
 `;
@@ -292,7 +306,8 @@ export async function handleAdmin(url, env) {
     + '</div><div id="legend"></div></div>'
     + '<div id="chart"><div id="tip" hidden></div></div>'
     + `<div class="tablewrap"><table id="table"></table></div>`
-    + `<p>The table shows the latest ${esc(TABLE_ROWS)} periods.</p>`
+    + `<div id="pager" hidden><button data-go="newest">« Newest</button><button data-go="newer">‹ Newer</button>`
+    + `<span class="where"></span><button data-go="older">Older ›</button><button data-go="oldest">Oldest »</button></div>`
     + `<script type="application/json" id="pulse-data">${json}</script>`
     // The bundler wraps functions in __name(fn, "name") to keep their names; give the browser a stand-in.
     + `<script>var __name = function (f) { return f; };(${page.toString()})();</script>`;
