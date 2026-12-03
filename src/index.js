@@ -2,7 +2,10 @@ import SITES from './sites.json';
 import { CLIENT } from './client.js';
 import { handleAdmin } from './admin.js';
 
-const BOT_UA = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|curl|wget|python-requests|httpclient/i;
+// Days of daily hashes to keep, counting today: 2 keeps today and yesterday.
+const HASH_KEEP_DAYS = 2;
+
+const BOT_UA =/bot|crawl|spider|slurp|headless|preview|facebookexternalhit|curl|wget|python-requests|httpclient/i;
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -62,14 +65,26 @@ async function handleHit(request, env) {
   const vhash = await dayHash(env, request, site, day);
   const res = await env.DB.prepare('INSERT OR IGNORE INTO daily (site, day, vhash) VALUES (?, ?, ?)').bind(site, day, vhash).run();
   if (res.meta.changes) {
-    await env.DB.prepare(
-      "INSERT INTO totals (site, key, total) VALUES (?, 'visit', 1) ON CONFLICT (site, key) DO UPDATE SET total = total + 1"
-    ).bind(site).run();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO daycount (site, day, n) VALUES (?, ?, 1) ON CONFLICT (site, day) DO UPDATE SET n = n + 1').bind(site, day),
+      env.DB.prepare("INSERT INTO totals (site, key, total) VALUES (?, 'visit', 1) ON CONFLICT (site, key) DO UPDATE SET total = total + 1").bind(site),
+    ]);
   }
   return json({ ok: true }, origin);
 }
 
+// Daily hashes are needed only to tell visitors apart within the current day. Once a day is over its
+// count is already in daycount, so hashes are kept for today and yesterday and deleted after that.
+async function purgeHashes(env) {
+  const keepFrom = new Date(Date.now() - (HASH_KEEP_DAYS - 1) * 86400000).toISOString().slice(0, 10);
+  await env.DB.prepare('DELETE FROM daily WHERE day < ?').bind(keepFrom).run();
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(purgeHashes(env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get('origin') || '';

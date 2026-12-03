@@ -286,7 +286,7 @@ export async function handleAdmin(url, env) {
   if (!env.ADMIN_TOKEN || url.searchParams.get('token') !== env.ADMIN_TOKEN) {
     return new Response('Not found', { status: 404 });
   }
-  const daily = (await env.DB.prepare('SELECT site, day, COUNT(*) AS n FROM daily GROUP BY site, day').all()).results;
+  const daily = (await env.DB.prepare('SELECT site, day, n FROM daycount').all()).results;
   const totals = (await env.DB.prepare("SELECT site, total FROM totals WHERE key = 'visit'").all()).results;
   const data = {
     sites: Object.keys(SITES),

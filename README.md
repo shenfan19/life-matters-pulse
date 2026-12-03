@@ -8,7 +8,8 @@ It runs as a Cloudflare Worker with a D1 database. There are no accounts, no coo
 
 - Nothing that identifies a visitor is kept in the browser or sent by it. Pages send only the site name.
 - The server recognises a visitor within one day by a hash of the address and browser, mixed with a secret salt and the date. The address itself is not stored, and the hash changes the next day.
-- For each site and day, which daily hashes visited, so a visitor who comes back on the same day is counted once.
+- For each site and day, which daily hashes visited, so a visitor who comes back on the same day is counted once. These hashes are kept for today and yesterday only and deleted by a daily scheduled job.
+- For each site and day, the number of distinct visitors. This is all that is kept of past days.
 - A running total for each site that adds up daily visitors, so a person who returns on another day counts again.
 
 Requests from known crawlers are not counted. Each site accepts only its own origins, set in `src/sites.json`.
