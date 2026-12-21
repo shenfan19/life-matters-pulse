@@ -8,9 +8,11 @@ export const CLIENT = `(function () {
   var OFF = 'lm_pulse_off';
 
   // Opening a page with ?pulse=off stops this browser from being counted on this site; ?pulse=on counts it again.
+  // Opening it with ?devtools, the developer view of the games, does the same, so the author's own testing is not counted.
   try {
-    var flag = new URLSearchParams(location.search).get('pulse');
-    if (flag === 'off') localStorage.setItem(OFF, '1');
+    var query = new URLSearchParams(location.search);
+    var flag = query.get('pulse');
+    if (flag === 'off' || (query.has('devtools') && flag !== 'on')) localStorage.setItem(OFF, '1');
     if (flag === 'on') localStorage.removeItem(OFF);
   } catch (e) {}
   try { if (localStorage.getItem(OFF) === '1') return; } catch (e) {}

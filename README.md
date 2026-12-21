@@ -22,7 +22,7 @@ Requests from known crawlers are not counted. Each site accepts only its own ori
 
 The script records one visit to the site and shows nothing on the page.
 
-To stop counting your own visits on a site, open any page of that site once with `?pulse=off` added to the address, for example `https://family.careforyou.dev/?pulse=off`. The browser remembers it for that site; `?pulse=on` turns counting back on. It is stored per site and per browser.
+To stop counting your own visits on a site, open any page of that site once with `?pulse=off` added to the address, for example `https://family.careforyou.dev/?pulse=off`. Opening a page with `?devtools`, the developer view of the games, does the same. The browser remembers it for that site; `?pulse=on` turns counting back on. It is stored per site and per browser.
 
 ## Endpoints
 
