@@ -1,10 +1,12 @@
 {
-  "lm":         { "origins": ["https://lifematters.dev"] },
-  "engine":     { "origins": ["https://ref-engine.lifematters.dev"] },
-  "careforyou": { "origins": ["https://careforyou.dev", "https://www.careforyou.dev"] },
-  "care":       { "origins": ["https://family.careforyou.dev"] },
-  "pastyet":    { "origins": ["https://pastyet.com", "https://www.pastyet.com"] },
-  "past":       { "origins": ["https://come.pastyet.com"] },
-  "sail":       { "origins": ["https://shenfan19.github.io"] },
-  "fan":        { "origins": ["https://shenfan19.github.io"] }
+  "lm":     { "origins": ["https://lifematters.dev"] },
+  "engine": { "origins": ["https://ref-engine.lifematters.dev"] },
+  "care":   { "origins": ["https://careforyou.dev", "https://www.careforyou.dev"] },
+  "family": { "origins": ["https://family.careforyou.dev"] },
+  "praise": { "origins": ["https://praise.careforyou.dev"] },
+  "past":   { "origins": ["https://pastyet.com", "https://www.pastyet.com"] },
+  "come":   { "origins": ["https://come.pastyet.com"] },
+  "fly":    { "origins": ["https://fly.pastyet.com"] },
+  "sail":   { "origins": ["https://shenfan19.github.io"] },
+  "fan":    { "origins": ["https://shenfan19.github.io"] }
 }

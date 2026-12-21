@@ -17,12 +17,12 @@ Requests from known crawlers are not counted. Each site accepts only its own ori
 ## Using it on a page
 
 ```html
-<script src="https://pulse.lifematters.dev/pulse.js" data-site="care" defer></script>
+<script src="https://pulse.lifematters.dev/pulse.js" data-site="family" defer></script>
 ```
 
 The script records one visit to the site and shows nothing on the page.
 
-To stop counting your own visits on a site, open any page of that site once with `?pulse=off` added to the address, for example `https://careforyou.dev/?pulse=off`. The browser remembers it for that site; `?pulse=on` turns counting back on. It is stored per site and per browser.
+To stop counting your own visits on a site, open any page of that site once with `?pulse=off` added to the address, for example `https://family.careforyou.dev/?pulse=off`. The browser remembers it for that site; `?pulse=on` turns counting back on. It is stored per site and per browser.
 
 ## Endpoints
 
