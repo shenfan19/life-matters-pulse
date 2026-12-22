@@ -42,6 +42,8 @@ npx wrangler secret put ADMIN_TOKEN
 npx wrangler deploy
 ```
 
+After the first setup, the Worker builds from this repository with Cloudflare Workers Builds on every push to `main`; the deploy command is `npx wrangler deploy`.
+
 For local testing, put `HASH_SALT` and `ADMIN_TOKEN` in `.dev.vars`, run `npx wrangler d1 execute life-matters-pulse --local --file=schema.sql`, then `npx wrangler dev --local`.
 
 ## Acknowledgments
