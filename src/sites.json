@@ -3,8 +3,8 @@
   "engine": { "origins": ["https://ref-engine.lifematters.dev"] },
   "family": { "origins": ["https://family.careforyou.dev"] },
   "praise": { "origins": ["https://praise.careforyou.dev"] },
-  "come":   { "origins": ["https://come.pastyet.com"] },
-  "live":   { "origins": ["https://live.pastyet.com"] },
+  "arrive": { "origins": ["https://arrive.pastyet.com"] },
+  "be":     { "origins": ["https://be.pastyet.com"] },
   "fly":    { "origins": ["https://fly.pastyet.com"] },
   "sail":   { "origins": ["https://shenfan19.github.io"] },
   "fan":    { "origins": ["https://shenfan19.github.io"] }
